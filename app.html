@@ -105,7 +105,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 </style>
 <div class="panel" id="panel">
 <div class="back" id="back" hidden><p id="backT">That’s the end of the tape</p><button class="okey" id="bBack">Make one back</button></div>
-<div class="screen" id="screen" hidden><div class="scrIn"><div id="ytBox"></div><div id="spBox"></div></div></div>
+<div class="screen" id="screen" hidden><div class="scrIn"><div class="ytWrap"><div id="ytBox"></div></div><div class="spWrap"><div id="spBox"></div></div></div></div>
 <p class="hint" id="hint">Tap the tape to load it</p>
 <div class="info" id="info"><p class="tt" id="tt" aria-live="polite">1. Hello you</p><div class="bar"><i id="pb"></i></div><p class="meta" id="tm">0:00 / 0:42 · sample tape</p></div>
 <div class="keys" id="keysRow">
@@ -199,11 +199,14 @@ h1.home{font-size:40px}
 .cta[hidden],.info[hidden],.keys[hidden]{display:none}
 .screen{margin:0 auto 12px;pointer-events:auto;width:min(100%,380px)}
 .screen[hidden]{display:none}
-.screen .scrIn{padding:8px;border-radius:16px;background:linear-gradient(180deg,#3a3633,#2a2725);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px rgba(40,30,20,.25)}
-.screen #ytBox,.screen iframe{display:block;width:100%;border:0;border-radius:10px}
-.screen[data-t=yt] #spBox,.screen[data-t=sp] #ytBox,.screen[data-t=sp] iframe#ytBox{display:none}
-.screen[data-t=yt] #ytBox{aspect-ratio:16/9;height:auto;min-height:200px;background:#141210 radial-gradient(circle at 50% 50%,#2b2622,#141210)}
-.screen[data-t=sp] .scrIn{padding:6px}
+.screen .scrIn{padding:6px;border-radius:14px;background:linear-gradient(180deg,#3a3633,#2a2725);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 8px 18px rgba(40,30,20,.25)}
+/* only the service for the current track shows; Spotify swaps its box for an iframe, so we hide the wrappers */
+.screen[data-t=yt] .spWrap,.screen[data-t=sp] .ytWrap{display:none}
+.screen .ytWrap{width:356px;max-width:100%;margin:0 auto}
+.screen .ytWrap iframe,.screen .ytWrap #ytBox{display:block;width:100%;height:200px;border:0;border-radius:9px;background:#141210}
+.screen .spWrap iframe{display:block;width:100%;height:80px;border:0;border-radius:12px}
+.screen[data-t=sp]{width:min(100%,360px)}
+.screen[data-t=yt]{width:min(100%,368px)}
 .back{margin:0 0 14px;text-align:center}
 .back[hidden]{display:none}
 .back p{margin:0 0 12px;font:600 28px/1.1 Caveat,'Plex Thai Fit','IBM Plex Sans Thai',cursive}
@@ -247,7 +250,9 @@ body.gifting header,body.gifting .panel,body.gifting .vol{opacity:0;pointer-even
 <div class="gf" id="gift" hidden role="dialog" aria-modal="true" aria-label="Your mixtape"><div class="in" id="gIn"></div></div>
 <div class="cr" id="creator" hidden aria-label="Make a mixtape"><div class="in" id="cIn"></div></div>
 
+<script>(()=>{const w=console.warn;console.warn=function(m){if(typeof m==='string'&&m.includes('are deprecated with r150+'))return;return w.apply(this,arguments)};window.__w=w})()</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>console.warn=window.__w;delete window.__w</script>
 <script>
 if(!window.THREE){document.getElementById('wait').textContent='The 3D player could not load. Check your connection and reload.'}else{
 const $=id=>document.getElementById(id);
@@ -297,7 +302,7 @@ panel(30,10,[1.2,1.02,0.82],[0,-14,2]);
 panel(6,4,[9,7.6,5.6],[-7,10,9]);
 panel(4,16,[0.35,0.3,0.26],[-9,0,12]);
 panel(4,16,[0.38,0.33,0.28],[10,0,11]);
-scene.environment=pmrem.fromScene(env,0.05).texture;
+scene.environment=pmrem.fromScene(env,0.04).texture;
 scene.add(new THREE.HemisphereLight(0xfff0dc,0xb89a7c,1.4));
 const key=new THREE.DirectionalLight(0xffd6a0,0.9);key.position.set(-3,6,10);scene.add(key);
 const fill=new THREE.DirectionalLight(0xffc68a,0.35);fill.position.set(7,2,8);scene.add(fill);
@@ -669,7 +674,7 @@ function voiceEl(){if(MX.voice)return MX.voice;const a=new Audio();a.preload='au
  return MX.voice=a}
 // YouTube: the official player, shown on a small screen while a YouTube track is up (YouTube requires it to stay visible)
 const ytQ=[];function ensureYT(cb){if(MX.ytReady)return cb();ytQ.push(cb);if(MX.ytLoading)return;MX.ytLoading=true;
- window.onYouTubeIframeAPIReady=()=>{MX.yt=new YT.Player('ytBox',{width:'356',height:'200',playerVars:{playsinline:1,rel:0,modestbranding:1},
+ window.onYouTubeIframeAPIReady=()=>{MX.yt=new YT.Player('ytBox',{width:'356',height:'200',playerVars:{playsinline:1,rel:0,modestbranding:1,controls:0,fs:0,disablekb:1,iv_load_policy:3,cc_load_policy:0},
   events:{onReady:()=>{MX.ytReady=true;MX.yt.setVolume(Math.round(S.vol*100));ytQ.splice(0).forEach(f=>f())},
    onStateChange:e=>{if(e.data===0)MX.ended=true;if(e.data===1){const d=MX.yt.getDuration();if(d)curLen(d)}}}})};
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>toast('YouTube couldn’t load here. It plays on the live site.');document.head.appendChild(s)}
